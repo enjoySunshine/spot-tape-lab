@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spot-tape-lab · 台板与灯的路径单子</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='3' width='9' height='6' rx='1' fill='%231769aa'/%3E%3C/svg%3E">
+<style>
+  :root { --ink:#1b2430; --muted:#5d6b7d; --line:#d7dee7; --accent:#1769aa; --warn:#a33; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px;
+    font: 15px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink); background: #f6f8fb;
+  }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 36px 0 12px; border-left: 4px solid var(--accent); padding-left: 10px; }
+  .sub { color: var(--muted); margin: 0 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px 16px; box-shadow: 0 1px 3px rgba(20,40,70,.05);
+  }
+  .card h3 { margin: 0 0 2px; font-size: 16px; }
+  .card .tag { color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
+  svg { width: 100%; height: auto; display: block; background: #fbfdff; border: 1px solid #eef2f7; border-radius: 8px; }
+  .path { fill: rgba(23,105,170,.08); stroke: var(--accent); stroke-width: .55; stroke-linejoin: round; }
+  .ghost { fill: none; stroke: #b9c4d1; stroke-width: .3; stroke-dasharray: .9 .9; }
+  .cross { stroke: #cdd7e2; stroke-width: .25; }
+  .dot-start { fill: #1a8f4d; }
+  .dot-end { fill: #c0392b; }
+  .lbl { font: 500 1.5px ui-monospace, monospace; fill: var(--muted); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre {
+    margin: 10px 0 0; padding: 10px 12px; background: #0f1b2d; color: #dce7f5;
+    border-radius: 8px; font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre;
+  }
+  pre .rejected { color: #ff9b95; text-decoration: line-through; }
+  pre .ok { color: #8fd6a8; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #eef3f9; font-size: 13px; }
+  td code { font-size: 12.5px; }
+  .note { background: #fff8e8; border: 1px solid #ecd9a4; border-radius: 10px; padding: 12px 16px; }
+  .note ul { margin: 6px 0 0; padding-left: 20px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e8f0fa; color: var(--accent); font-size: 12px; margin-right: 4px; }
+  .fail { color: var(--warn); font-weight: 700; }
+  .pass { color: #1a8f4d; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<h1>台板与灯的路径单子</h1>
+<p class="sub">所有字符串都由本仓库 <span class="mono">src/path.js</span> 实时生成，并与单子上的原文逐字符核对。</p>
+
+<h2>一、看得见的六笔</h2>
+<div class="grid">
+
+  <section class="card">
+    <h3>台板（rect 2,3 8×5）</h3>
+    <p class="tag"><span class="pill">h</span><span class="pill">v</span><span class="pill">Z</span> 没有 L；四角坐标只用来核对，不写进路径</p>
+    <svg viewBox="-0.8 -0.8 13.6 11.6" role="img" aria-label="台板">
+      <line class="cross" x1="0" y1="3" x2="12" y2="3"/><line class="cross" x1="0" y1="8" x2="12" y2="8"/>
+      <line class="cross" x1="2" y1="0" x2="2" y2="10"/><line class="cross" x1="10" y1="0" x2="10" y2="10"/>
+      <path id="svg-board" class="path"/>
+      <circle class="dot-start" cx="2" cy="3" r=".55"/><circle class="dot-end" cx="2" cy="3" r=".35"/>
+      <text class="lbl" x="1.2" y="2.3">(2,3)</text><text class="lbl" x="8.3" y="2.3">(10,3)</text>
+      <text class="lbl" x="8.3" y="9.55">(10,8)</text><text class="lbl" x="1.2" y="9.55">(2,8)</text>
+    </svg>
+    <pre id="str-board"></pre>
+  </section>
+
+  <section class="card">
+    <h3>正向半圆（sweep = 1，下半圈）</h3>
+    <p class="tag"><span class="pill">A</span> 没有 h、v；起点 (24,6)，对面点 (16,6)</p>
+    <svg viewBox="13.4 -0.8 13.4 13.6" role="img" aria-label="正向半圆">
+      <line class="cross" x1="14" y1="6" x2="26" y2="6"/><line class="cross" x1="20" y1="0" x2="20" y2="12"/>
+      <path id="svg-semi-f" class="path"/>
+      <circle class="dot-start" cx="24" cy="6" r=".55"/><circle class="dot-end" cx="16" cy="6" r=".55"/>
+      <text class="lbl" x="23.3" y="5.1">24,6</text><text class="lbl" x="14.7" y="5.1">16,6</text>
+    </svg>
+    <pre id="str-semi-f"></pre>
+  </section>
+
+  <section class="card">
+    <h3>反向半圆（sweep = 0，上半圈）</h3>
+    <p class="tag"><span class="pill">A</span> 中间那一位 1 变成 0，终点长小数不变</p>
+    <svg viewBox="13.4 -0.8 13.4 13.6" role="img" aria-label="反向半圆">
+      <line class="cross" x1="14" y1="6" x2="26" y2="6"/><line class="cross" x1="20" y1="0" x2="20" y2="12"/>
+      <path id="svg-semi-r" class="path"/>
+      <circle class="dot-start" cx="24" cy="6" r=".55"/><circle class="dot-end" cx="16" cy="6" r=".55"/>
+      <text class="lbl" x="23.3" y="5.1">24,6</text><text class="lbl" x="14.7" y="5.1">16,6</text>
+    </svg>
+    <pre id="str-semi-r"></pre>
+  </section>
+
+  <section class="card">
+    <h3>整圈（两段 A）</h3>
+    <p class="tag"><span class="pill">A</span><span class="pill">A</span> 第一段落到 (16,6)，第二段回到 (24,6)</p>
+    <svg viewBox="13.4 -0.8 13.4 13.6" role="img" aria-label="整圈">
+      <line class="cross" x1="14" y1="6" x2="26" y2="6"/><line class="cross" x1="20" y1="0" x2="20" y2="12"/>
+      <path id="svg-circle" class="path"/>
+      <circle class="dot-start" cx="24" cy="6" r=".55"/><circle class="dot-end" cx="16" cy="6" r=".45"/>
+      <text class="lbl" x="23.3" y="5.1">24,6</text><text class="lbl" x="14.7" y="5.1">16,6</text>
+    </svg>
+    <pre id="str-circle"></pre>
+  </section>
+
+  <section class="card">
+    <h3>圆角（弧停在竖 8）</h3>
+    <p class="tag"><span class="pill">L</span><span class="pill">A</span> 没有 Z；直线只到 x=10，虚线是没走到的竖 2 / 竖 18</p>
+    <svg viewBox="-1.2 -0.8 16.4 13.6" role="img" aria-label="圆角">
+      <line class="ghost" x1="12" y1="10" x2="12" y2="2"/>
+      <line class="cross" x1="-1" y1="10" x2="13" y2="10"/><line class="cross" x1="12" y1="0" x2="12" y2="12"/>
+      <path id="svg-corner" class="path"/>
+      <circle class="dot-start" cx="0" cy="10" r=".55"/><circle class="dot-end" cx="12" cy="8" r=".55"/>
+      <text class="lbl" x="-.8" y="11.5">0,10</text><text class="lbl" x="8.2" y="11.5">10,10</text>
+      <text class="lbl" x="12.2" y="8.3">12,8</text><text class="lbl" x="12.2" y="2.7">12,2</text>
+    </svg>
+    <pre id="str-corner"></pre>
+  </section>
+
+  <section class="card">
+    <h3>超过半圈（画四位那张）</h3>
+    <p class="tag"><span class="pill">A</span> 角 0 画到 π+0.4；不取整、四位、三位三张都留，画面只画四位</p>
+    <svg viewBox="10.2 -0.8 17 13.6" role="img" aria-label="超过半圈的弧">
+      <line class="cross" x1="14" y1="6" x2="26" y2="6"/><line class="cross" x1="20" y1="0" x2="20" y2="12"/>
+      <path id="svg-over" class="path"/>
+      <circle class="dot-start" cx="24" cy="6" r=".55"/>
+      <circle class="dot-end" cx="16.3158" cy="4.4423" r=".55"/>
+      <text class="lbl" x="23.2" y="5.2">24,6</text>
+      <text x="15.75" y="3.5" style="font:600 1.3px ui-monospace,monospace;fill:#5d6b7d;text-anchor:end">
+        <tspan x="15.75" dy="0">16.3158,</tspan><tspan x="15.75" dy="1.6">4.4423</tspan>
+      </text>
+    </svg>
+    <pre id="str-over"></pre>
+  </section>
+
+</div>
+
+<h2>二、全部收下单的字符串（含不取整与各精度）</h2>
+<table>
+  <thead><tr><th style="width:120px">条目</th><th style="width:110px">版本</th><th>d 字符串</th></tr></thead>
+  <tbody id="string-table"></tbody>
+</table>
+
+<h2>三、核对与规矩</h2>
+<div class="note">
+  <ul>
+    <li>台板四角：(2,3)、(10,3)、(10,8)、(2,8)；右沿 2+8=10，下沿 3+5=8，面积 8×5=40。用 L 串四角的那一串 <b>不收</b>。</li>
+    <li>半圆半径核对：24−16=8，8÷2=4；终点竖坐标的长小数是 <span class="mono">6.000000000000001</span>，取三位后写成 <span class="mono">6</span>。</li>
+    <li>圆角停在竖 8，不到竖 2：8−2=6，这个 6 不在字符串里；反向停在竖 12：18−12=6，同样不在串里。</li>
+    <li>四位是四舍五入不是截断：截断的 <span class="mono">16.3157</span> 比单子上的 <span class="mono">16.3158</span> 少 0.0001；三位 <span class="mono">16.316</span> 比四位多 0.0002；四位竖位 <span class="mono">4.4423</span> 比三位 <span class="mono">4.442</span> 多 0.0003。</li>
+    <li>字母不串门：台板只有 h/v/Z；半圆、整圈、超半圈只有 A；圆角 L 与 A 都在、没有 Z。</li>
+  </ul>
+  <p id="assert-status" style="margin-top:10px"></p>
+</div>
+
+<script type="module">
+  import {path, pathRound} from "../src/index.js";
+
+  // ---- 用库里的方法生成每一笔 ----
+  const board = path(); board.rect(2, 3, 8, 5);
+
+  const semiFull = path(); semiFull.arc(20, 6, 4, 0, Math.PI, false);
+  const semi3 = pathRound(3); semi3.arc(20, 6, 4, 0, Math.PI, false);
+
+  const semiRevFull = path(); semiRevFull.arc(20, 6, 4, 0, Math.PI, true);
+  const semiRev3 = pathRound(3); semiRev3.arc(20, 6, 4, 0, Math.PI, true);
+
+  const circleFull = path(); circleFull.arc(20, 6, 4, 0, 2 * Math.PI, false);
+
+  const corner8 = path(); corner8.moveTo(0, 10); corner8.arcTo(12, 10, 12, 2, 2);
+  const corner12 = path(); corner12.moveTo(0, 10); corner12.arcTo(12, 10, 12, 18, 2);
+
+  const overFull = path(); overFull.arc(20, 6, 4, 0, Math.PI + 0.4, false);
+  const over4 = pathRound(4); over4.arc(20, 6, 4, 0, Math.PI + 0.4, false);
+  const over3 = pathRound(3); over3.arc(20, 6, 4, 0, Math.PI + 0.4, false);
+
+  // ---- 画面上画的路径 ----
+  const rendered = {
+    "svg-board": board + "",
+    "svg-semi-f": semi3 + "",
+    "svg-semi-r": semiRev3 + "",
+    "svg-circle": circleFull + "",
+    "svg-corner": corner8 + "",
+    "svg-over": over4 + ""
+  };
+  for (const [id, d] of Object.entries(rendered)) document.getElementById(id).setAttribute("d", d);
+
+  // ---- 卡片下方的代码块 ----
+  const pre = (id, lines) => { document.getElementById(id).innerHTML = lines.map(([t, c]) =>
+    `<span class="${c || ""}">${t}</span>`).join("\n"); };
+  pre("str-board", [[board + "", "ok"], ["M2,3L10,3L10,8L2,8Z  ← L 串四角，不收", "rejected"]]);
+  pre("str-semi-f", [[semiFull + ""], [semi3 + "", "ok"]]);
+  pre("str-semi-r", [[semiRevFull + ""], [semiRev3 + "", "ok"]]);
+  pre("str-circle", [[circleFull + "", "ok"]]);
+  pre("str-corner", [[corner8 + "", "ok"], [corner12 + "  ← 走向竖18的另一张，只列不画"]]);
+  pre("str-over", [[overFull + ""], [over4 + "", "ok"], [over3 + ""]]);
+
+  // ---- 总表 ----
+  const rows = [
+    ["台板", "不收 L 版", board + "", true],
+    ["正向半圆", "不取整", semiFull + ""],
+    ["正向半圆", "取三位", semi3 + ""],
+    ["反向半圆", "不取整", semiRevFull + ""],
+    ["反向半圆", "取三位", semiRev3 + ""],
+    ["整圈", "两段 A（取三位不变）", circleFull + ""],
+    ["圆角", "停在竖 8（画上的）", corner8 + ""],
+    ["圆角", "停在竖 12（只列不画）", corner12 + ""],
+    ["超半圈", "不取整", overFull + ""],
+    ["超半圈", "取四位（画上的）", over4 + ""],
+    ["超半圈", "取三位", over3 + ""]
+  ];
+  document.getElementById("string-table").innerHTML = rows.map(([a, b, c, rejected]) =>
+    `<tr${rejected ? ' class="rejected"' : ""}><td>${a}</td><td>${b}</td><td><code>${c}</code></td></tr>`).join("");
+
+  // ---- 与单子原文逐字符核对 ----
+  const expected = [
+    [board + "", "M2,3h8v5h-8Z"],
+    [semiFull + "", "M24,6A4,4,0,1,1,16,6.000000000000001"],
+    [semi3 + "", "M24,6A4,4,0,1,1,16,6"],
+    [semiRevFull + "", "M24,6A4,4,0,1,0,16,6.000000000000001"],
+    [semiRev3 + "", "M24,6A4,4,0,1,0,16,6"],
+    [circleFull + "", "M24,6A4,4,0,1,1,16,6A4,4,0,1,1,24,6"],
+    [corner8 + "", "M0,10L10,10A2,2,0,0,0,12,8"],
+    [corner12 + "", "M0,10L10,10A2,2,0,0,1,12,12"],
+    [overFull + "", "M24,6A4,4,0,1,1,16.31575602398846,4.442326630765399"],
+    [over4 + "", "M24,6A4,4,0,1,1,16.3158,4.4423"],
+    [over3 + "", "M24,6A4,4,0,1,1,16.316,4.442"]
+  ];
+  const bad = expected.filter(([a, b]) => a !== b);
+  const status = document.getElementById("assert-status");
+  status.innerHTML = bad.length === 0
+    ? `<span class="pass">✔ ${expected.length} 条字符串与单子原文逐字符一致</span>（另：L 串四角的台板已明确拒收）`
+    : `<span class="fail">✘ 有 ${bad.length} 条对不上：</span>` +
+      bad.map(([a, b]) => `<br><code>${a}</code> ≠ <code>${b}</code>`).join("");
+  console.table(expected.map(([a, b]) => ({actual: a, match: a === b})));
+</script>
+</body>
+</html>
